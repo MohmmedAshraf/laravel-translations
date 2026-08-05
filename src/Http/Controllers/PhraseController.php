@@ -3,6 +3,7 @@
 namespace Outhebox\Translations\Http\Controllers;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -17,6 +18,7 @@ use Outhebox\Translations\Models\Language;
 use Outhebox\Translations\Models\Translation;
 use Outhebox\Translations\Models\TranslationKey;
 use Outhebox\Translations\Rules\TranslationParametersRule;
+use Outhebox\Translations\Services\AutoTranslator;
 use Outhebox\Translations\Support\DataTable\Column;
 use Outhebox\Translations\Support\DataTable\Filter;
 
@@ -189,6 +191,30 @@ class PhraseController extends Controller
             'workflow' => $this->buildWorkflowData(),
             'similarKeys' => $this->buildSimilarKeys($translationKey, $language, $sourceLanguage),
         ];
+    }
+
+    public function autoTranslate(Language $language, TranslationKey $translationKey, AutoTranslator $translator): JsonResponse
+    {
+        abort_if($language->isSource(), 404);
+        abort_unless(app('translations.auth')->canAccessLanguage($language->id), 403);
+        abort_if(! config('translations.google_translate', false), 403);
+
+        $source = Language::source();
+
+        $sourceValue = $source
+            ? Translation::query()
+                ->where('translation_key_id', $translationKey->id)
+                ->where('language_id', $source->id)
+                ->value('value')
+            : null;
+
+        if (! $sourceValue) {
+            return response()->json(['value' => '', 'error' => 'No source text available.']);
+        }
+
+        return response()->json([
+            'value' => $translator->translate($source->code, $language->code, $sourceValue),
+        ]);
     }
 
     public function update(UpdatePhraseRequest $request, Language $language, TranslationKey $translationKey): RedirectResponse

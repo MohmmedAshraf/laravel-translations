@@ -72,12 +72,12 @@ class FileWalker
 
     private function relativePath(string $absolutePath): string
     {
-        $basePath = base_path().'/';
+        $basePath = rtrim(base_path(), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
 
         if (str_starts_with($absolutePath, $basePath)) {
-            return substr($absolutePath, strlen($basePath));
+            return str_replace('\\', '/', substr($absolutePath, strlen($basePath)));
         }
 
-        return $absolutePath;
+        return str_replace('\\', '/', $absolutePath);
     }
 }

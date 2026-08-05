@@ -23,7 +23,7 @@ Laravel Translations provides a beautiful UI for managing your application's tra
 
 ## Installation
 
-**Requirements:** PHP 8.3+ and Laravel 11.x or 12.x
+**Requirements:** PHP 8.3+ and Laravel 11.x, 12.x or 13.x
 
 ```bash
 composer require outhebox/laravel-translations

@@ -20,6 +20,7 @@ class StoreCustomLanguageRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'native_name' => ['nullable', 'string', 'max:255'],
             'rtl' => ['boolean'],
+            'auto_translate' => ['sometimes', 'boolean'],
         ];
     }
 }

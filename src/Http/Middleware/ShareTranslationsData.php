@@ -29,6 +29,7 @@ class ShareTranslationsData
             'translationsNav' => fn () => $this->navigationItems(),
             'isContributorMode' => fn () => $auth->isContributorMode(),
             'hasSourceLanguage' => fn () => Language::query()->source()->exists(),
+            'googleTranslateEnabled' => fn () => (bool) config('translations.google_translate', false),
         ]);
 
         return $next($request);

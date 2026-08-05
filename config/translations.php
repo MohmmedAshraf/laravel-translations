@@ -196,6 +196,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Auto Translation
+    |--------------------------------------------------------------------------
+    |
+    | When enabled, translations may be translated automatically using
+    | Google Translate. This controls whether the "auto translate" buttons in
+    | the UI are available and whether machine translations are offered when a
+    | new language is registered.
+    |
+    */
+
+    'google_translate' => env('TRANSLATIONS_GOOGLE_TRANSLATE', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Invite Settings
     |--------------------------------------------------------------------------
     |

@@ -40,7 +40,7 @@ it('discovers locales from lang path', function () {
 });
 
 it('returns empty array for nonexistent lang path', function () {
-    $locales = $this->reader->discoverLocales('/nonexistent/path');
+    $locales = $this->reader->discoverLocales(sys_get_temp_dir().'/php_reader_missing_'.uniqid());
 
     expect($locales)->toBe([]);
 });
