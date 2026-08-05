@@ -1,5 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { EditorFooter } from '@/components/translations/editor-footer';
 import { EditorHeader } from '@/components/translations/editor-header';
 import { EditorToolsPanel } from '@/components/translations/editor-tools-panel';
@@ -7,13 +8,21 @@ import { LanguageBar } from '@/components/translations/language-bar';
 import { SourcePanel } from '@/components/translations/source-panel';
 import TranslationKeySidebar from '@/components/translations/translation-key-sidebar';
 import { ValidationIssuesAlert } from '@/components/translations/validation-issues-alert';
+import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useEditorShortcuts } from '@/hooks/use-editor-shortcuts';
 import AppLayout from '@/layouts/app-layout';
-import { AltArrowRight } from '@/lib/icons';
+import { apiPost } from '@/lib/api';
+import { AltArrowRight, Translate } from '@/lib/icons';
 import { index as languagesIndex } from '@/routes/ltu/languages';
-import { edit, index as phrasesIndex, update } from '@/routes/ltu/phrases';
+import {
+    autoTranslate as autoTranslateRoute,
+    edit,
+    index as phrasesIndex,
+    update,
+} from '@/routes/ltu/phrases';
 import type {
     BreadcrumbItem,
     Language,
@@ -47,6 +56,7 @@ interface PageProps {
     similarKeys: SimilarKey[];
     previousKey: number | null;
     nextKey: number | null;
+    googleTranslateEnabled: boolean;
     [key: string]: unknown;
 }
 
@@ -62,6 +72,7 @@ export default function EditPhrase() {
         similarKeys,
         previousKey,
         nextKey,
+        googleTranslateEnabled,
     } = usePage<PageProps>().props;
 
     const currentTranslation = translationKey.translations[0];
@@ -113,6 +124,36 @@ export default function EditPhrase() {
         [nextHref],
     );
 
+    const [translating, setTranslating] = useState(false);
+
+    const handleAutoTranslate = useCallback(async () => {
+        if (!sourceText) {
+            toast.info('No source text to translate.');
+            return;
+        }
+
+        setTranslating(true);
+        try {
+            const payload = await apiPost<{ value: string }>(
+                autoTranslateRoute.url({
+                    language: language.id,
+                    translationKey: translationKey.id,
+                }),
+                {},
+            );
+            if (payload.value) {
+                setData('value', payload.value);
+                toast.success('Translation generated. Review and save.');
+            } else {
+                toast.info('No translation was generated.');
+            }
+        } catch {
+            toast.error('Auto-translate failed.');
+        } finally {
+            setTranslating(false);
+        }
+    }, [language.id, translationKey.id, sourceText, setData]);
+
     useEditorShortcuts({
         onSave: handleSave,
         onPrevious: previousHref ? handlePrevious : undefined,
@@ -154,7 +195,28 @@ export default function EditPhrase() {
                         <Separator className="lg:hidden" />
 
                         <div className="flex flex-col overflow-hidden">
-                            <LanguageBar language={language} />
+                            <LanguageBar language={language}>
+                                {googleTranslateEnabled && (
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-7 gap-1.5"
+                                        onClick={handleAutoTranslate}
+                                        disabled={translating || !sourceText}
+                                    >
+                                        {translating ? (
+                                            <Spinner className="size-4" />
+                                        ) : (
+                                            <Translate className="size-4" />
+                                        )}
+                                        <span className="text-xs">
+                                            {translating
+                                                ? 'Translating...'
+                                                : 'Auto-translate'}
+                                        </span>
+                                    </Button>
+                                )}
+                            </LanguageBar>
 
                             <div className="relative flex flex-1 flex-col overflow-hidden p-4">
                                 <form

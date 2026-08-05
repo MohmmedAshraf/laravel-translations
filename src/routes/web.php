@@ -21,6 +21,7 @@ Route::middleware('translations.auth')->group(function () {
     Route::put('/account/password', [AccountController::class, 'updatePassword'])->name('ltu.account.password');
 
     Route::put('/phrases/{language}/{translationKey}', [PhraseController::class, 'update'])->middleware('translations.role:translator')->name('ltu.phrases.update');
+    Route::post('/phrases/{language}/{translationKey}/auto-translate', [PhraseController::class, 'autoTranslate'])->middleware('translations.role:translator')->name('ltu.phrases.auto-translate');
 
     Route::middleware('translations.role:admin')->group(function () {
         Route::post('/languages', [LanguageController::class, 'store'])->name('ltu.languages.store');

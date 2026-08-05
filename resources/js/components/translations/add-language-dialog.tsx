@@ -31,8 +31,10 @@ interface AddLanguageDialogProps {
     trigger: React.ReactNode;
     extraBrowseContent?: React.ReactNode;
     extraCustomContent?: React.ReactNode;
+    googleTranslateEnabled?: boolean;
     onBrowseTransform?: (data: {
         language_ids: number[];
+        auto_translate: boolean;
     }) => Record<string, unknown>;
     onCustomTransform?: (data: {
         code: string;
@@ -48,6 +50,7 @@ export function AddLanguageDialog({
     trigger,
     extraBrowseContent,
     extraCustomContent,
+    googleTranslateEnabled = false,
     onBrowseTransform,
     onCustomTransform,
     onReset,
@@ -56,6 +59,7 @@ export function AddLanguageDialog({
     const [search, setSearch] = React.useState('');
     const [selected, setSelected] = React.useState<Set<number>>(new Set());
     const [tab, setTab] = React.useState('browse');
+    const [autoTranslate, setAutoTranslate] = React.useState(false);
 
     const browseForm = useForm({ language_ids: [] as number[] });
     const customForm = useForm({
@@ -92,6 +96,7 @@ export function AddLanguageDialog({
         setSearch('');
         setSelected(new Set());
         setTab('browse');
+        setAutoTranslate(false);
         browseForm.reset();
         customForm.reset();
         customForm.clearErrors();
@@ -108,7 +113,10 @@ export function AddLanguageDialog({
     const handleBrowseSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         browseForm.transform(() => {
-            const data = { language_ids: Array.from(selected) };
+            const data = {
+                language_ids: Array.from(selected),
+                auto_translate: googleTranslateEnabled && autoTranslate,
+            };
             return onBrowseTransform
                 ? { ...data, ...onBrowseTransform(data) }
                 : data;
@@ -123,12 +131,18 @@ export function AddLanguageDialog({
 
     const handleCustomSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        if (onCustomTransform) {
-            customForm.transform((data) => ({
-                ...data,
-                ...onCustomTransform(data),
-            }));
-        }
+        customForm.transform((data) => ({
+            ...data,
+            auto_translate: googleTranslateEnabled && autoTranslate,
+            ...(onCustomTransform
+                ? onCustomTransform({
+                      code: data.code,
+                      name: data.name,
+                      native_name: data.native_name,
+                      rtl: data.rtl,
+                  })
+                : {}),
+        }));
         customForm.post(storeCustom.url(), {
             onSuccess: () => {
                 resetState();
@@ -246,6 +260,20 @@ export function AddLanguageDialog({
 
                             {extraBrowseContent}
 
+                            {googleTranslateEnabled && (
+                                <label className="flex cursor-pointer items-center gap-3">
+                                    <Checkbox
+                                        checked={autoTranslate}
+                                        onCheckedChange={(checked) =>
+                                            setAutoTranslate(checked === true)
+                                        }
+                                    />
+                                    <span className="text-sm">
+                                        Auto-translate with Google Translate
+                                    </span>
+                                </label>
+                            )}
+
                             <Button
                                 type="submit"
                                 className="w-full"
@@ -338,6 +366,20 @@ export function AddLanguageDialog({
                             </label>
 
                             {extraCustomContent}
+
+                            {googleTranslateEnabled && (
+                                <label className="flex cursor-pointer items-center gap-3">
+                                    <Checkbox
+                                        checked={autoTranslate}
+                                        onCheckedChange={(checked) =>
+                                            setAutoTranslate(checked === true)
+                                        }
+                                    />
+                                    <span className="text-sm">
+                                        Auto-translate with Google Translate
+                                    </span>
+                                </label>
+                            )}
 
                             <div className="mt-auto">
                                 <Button

@@ -12,5 +12,6 @@ export type SharedData = {
     environment: string;
     isContributorMode: boolean;
     hasSourceLanguage: boolean;
+    googleTranslateEnabled: boolean;
     [key: string]: unknown;
 };

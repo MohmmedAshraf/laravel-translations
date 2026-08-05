@@ -40,7 +40,7 @@ it('ignores specified paths', function () {
 });
 
 it('skips non-directory paths', function () {
-    $files = iterator_to_array($this->walker->walk(['/nonexistent/path'], [], []));
+    $files = iterator_to_array($this->walker->walk([sys_get_temp_dir().'/file_walker_missing_'.uniqid()], [], []));
 
     expect($files)->toHaveCount(0);
 });

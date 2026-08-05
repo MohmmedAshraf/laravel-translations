@@ -17,6 +17,7 @@ use Outhebox\Translations\Enums\TranslationStatus;
 use Outhebox\Translations\Events\LanguageAdded;
 use Outhebox\Translations\Http\Requests\StoreCustomLanguageRequest;
 use Outhebox\Translations\Http\Requests\StoreLanguageRequest;
+use Outhebox\Translations\Jobs\AutoTranslateLanguageJob;
 use Outhebox\Translations\Models\Language;
 use Outhebox\Translations\Models\TranslationKey;
 use Outhebox\Translations\Services\KeyReplicator;
@@ -233,7 +234,7 @@ class LanguageController extends Controller
 
         $languages = Language::query()->whereIn('id', $validated['language_ids'])->get();
 
-        DB::transaction(function () use ($languages, $replicator, &$added): void {
+        DB::transaction(function () use ($languages, $replicator, &$added, $validated): void {
             foreach ($languages as $language) {
                 if ($language->active) {
                     continue;
@@ -242,7 +243,11 @@ class LanguageController extends Controller
                 $language->update(['active' => true]);
                 $replicator->replicateForLanguage($language);
                 LanguageAdded::dispatch($language);
-                $added[] = $language->name;
+                $added[] = $language;
+
+                if ($this->shouldAutoTranslate($validated)) {
+                    AutoTranslateLanguageJob::dispatch($language);
+                }
             }
         });
 
@@ -251,9 +256,11 @@ class LanguageController extends Controller
                 ->with('info', 'All selected languages are already active.');
         }
 
-        $message = count($added) === 1
-            ? "Language '{$added[0]}' added."
-            : count($added).' languages added.';
+        $names = collect($added)->map->name;
+
+        $message = $names->count() === 1
+            ? "Language '{$names->first()}' added."
+            : $names->count().' languages added.';
 
         return redirect()->route('ltu.languages.index')
             ->with('success', $message);
@@ -270,6 +277,10 @@ class LanguageController extends Controller
 
             $replicator->replicateForLanguage($language);
             LanguageAdded::dispatch($language);
+
+            if ($this->shouldAutoTranslate($request->validated())) {
+                AutoTranslateLanguageJob::dispatch($language);
+            }
 
             return $language;
         });
@@ -293,5 +304,14 @@ class LanguageController extends Controller
 
         return redirect()->route('ltu.languages.index')
             ->with('success', "Language '{$language->name}' removed.");
+    }
+
+    protected function shouldAutoTranslate(array $validated): bool
+    {
+        if (! config('translations.google_translate', false)) {
+            return false;
+        }
+
+        return (bool) ($validated['auto_translate'] ?? false);
     }
 }

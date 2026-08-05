@@ -47,7 +47,7 @@ it('returns empty for missing locale directory', function () {
 });
 
 it('returns empty for missing lang path', function () {
-    $locales = $this->reader->discoverLocales('/nonexistent/path');
+    $locales = $this->reader->discoverLocales(sys_get_temp_dir().'/php_reader_importer_missing_'.uniqid());
 
     expect($locales)->toBeEmpty();
 });

@@ -18,6 +18,7 @@ class StoreLanguageRequest extends FormRequest
         return [
             'language_ids' => ['required', 'array'],
             'language_ids.*' => ['integer', 'exists:ltu_languages,id'],
+            'auto_translate' => ['sometimes', 'boolean'],
         ];
     }
 }
