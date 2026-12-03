@@ -2,6 +2,7 @@
 
 namespace Outhebox\Translations\Http\Controllers;
 
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -87,6 +88,31 @@ class PhraseController extends Controller
                 $query->whereIn('ltu_translation_keys.id', $ids);
             },
         ];
+    }
+
+    protected function tableSearchCallback(): ?Closure
+    {
+        return function (Builder $query, $value): void {
+            $escaped = str_replace(['%', '_'], ['\\%', '\\_'], $value);
+            $pattern = "%{$escaped}%";
+            $languageIds = array_filter([
+                $this->language?->id,
+                $this->sourceLanguage?->id,
+            ]);
+
+            $query->where(function (Builder $query) use ($languageIds, $pattern): void {
+                $query->where('ltu_translation_keys.key', 'like', $pattern)
+                    ->orWhereHas('translations', function (Builder $translations) use ($languageIds, $pattern): void {
+                        $translations->whereIn('language_id', $languageIds)
+                            ->where('value', 'like', $pattern);
+                    });
+            });
+        };
+    }
+
+    protected function tableSearchLabel(): ?string
+    {
+        return 'key or value';
     }
 
     protected function tableRelations(): array

@@ -83,6 +83,73 @@ it('includes source translations in mapped data', function () {
         );
 });
 
+it('searches phrase keys and source and selected language values', function () {
+    $group = Group::factory()->create(['name' => 'search']);
+    $key = TranslationKey::factory()->create([
+        'group_id' => $group->id,
+        'key' => 'searchable-phrase',
+    ]);
+    $otherLanguage = Language::factory()->create(['code' => 'de', 'is_source' => false, 'active' => true]);
+
+    Translation::factory()->create([
+        'translation_key_id' => $key->id,
+        'language_id' => $this->sourceLanguage->id,
+        'value' => 'Original source text',
+    ]);
+    Translation::factory()->create([
+        'translation_key_id' => $key->id,
+        'language_id' => $this->language->id,
+        'value' => 'Localized target text',
+    ]);
+    Translation::factory()->create([
+        'translation_key_id' => $key->id,
+        'language_id' => $otherLanguage->id,
+        'value' => 'Text in another language',
+    ]);
+
+    $this->actingAs($this->contributor, 'translations')
+        ->get(route('ltu.phrases.index', [
+            'language' => $this->language,
+            'filter' => ['search' => 'searchable-phrase'],
+        ]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('data.total', 1)
+            ->where('data.data.0.key', 'search.searchable-phrase')
+            ->where('tableConfig.searchColumn', 'key or value')
+        );
+
+    $this->actingAs($this->contributor, 'translations')
+        ->get(route('ltu.phrases.index', [
+            'language' => $this->language,
+            'filter' => ['search' => 'Original source text'],
+        ]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('data.total', 1)
+            ->where('data.data.0.key', 'search.searchable-phrase')
+        );
+
+    $this->actingAs($this->contributor, 'translations')
+        ->get(route('ltu.phrases.index', [
+            'language' => $this->language,
+            'filter' => ['search' => 'Localized target text'],
+        ]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('data.total', 1)
+            ->where('data.data.0.key', 'search.searchable-phrase')
+        );
+
+    $this->actingAs($this->contributor, 'translations')
+        ->get(route('ltu.phrases.index', [
+            'language' => $this->language,
+            'filter' => ['search' => 'Text in another language'],
+        ]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('data.total', 0));
+});
+
 it('filters by status', function () {
     $group = Group::factory()->create(['name' => 'app']);
     $key1 = TranslationKey::factory()->create(['group_id' => $group->id, 'key' => 'translated_key']);
