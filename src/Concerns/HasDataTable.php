@@ -48,6 +48,16 @@ trait HasDataTable
         return [];
     }
 
+    protected function tableSearchCallback(): ?Closure
+    {
+        return null;
+    }
+
+    protected function tableSearchLabel(): ?string
+    {
+        return null;
+    }
+
     protected function tableRelations(): array
     {
         return [];
@@ -106,10 +116,13 @@ trait HasDataTable
     protected function tableQuery(Request $request): QueryBuilder
     {
         $searchableColumns = $this->getSearchableColumns();
+        $searchCallback = $this->tableSearchCallback();
         $allowedFilters = [];
         $pivotFilterKeys = $this->pivotFilterKeys();
 
-        if (count($searchableColumns) === 1) {
+        if ($searchCallback) {
+            $allowedFilters[] = AllowedFilter::callback('search', $searchCallback);
+        } elseif (count($searchableColumns) === 1) {
             $allowedFilters[] = AllowedFilter::partial('search', $searchableColumns[0]);
         } elseif (count($searchableColumns) > 1) {
             $allowedFilters[] = AllowedFilter::callback('search', function (Builder $query, $value) use ($searchableColumns): void {
@@ -177,12 +190,15 @@ trait HasDataTable
     protected function tableConfig(Request $request): array
     {
         $searchableColumns = $this->getSearchableColumns();
+        $searchCallback = $this->tableSearchCallback();
 
         return [
             'columns' => $this->resolveColumns(),
             'filters' => $this->prepareFilters(),
             'sortableColumns' => $this->getSortableColumns(),
-            'searchColumn' => count($searchableColumns) === 1 ? $searchableColumns[0] : 'keyword',
+            'searchColumn' => $this->tableSearchLabel() ?? ($searchCallback
+                ? 'keyword'
+                : (count($searchableColumns) === 1 ? $searchableColumns[0] : 'keyword')),
             'resourceName' => $this->resolveResourceName(),
             'bulkActions' => $this->prepareBulkActions($this->tableBulkActionRoute()),
             'currentFilters' => [
